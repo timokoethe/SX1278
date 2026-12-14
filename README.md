@@ -27,7 +27,8 @@ from sx1278 import Lora
 
 ## Quick Start
 
-Example wiring used by the snippets below:
+Use this wiring for each Pico and Ra-01 pair. Connect an antenna tuned to the
+operating frequency to each module before transmitting.
 
 | SX1278 / Ra-01 | Raspberry Pi Pico | Used in code |
 | --- | --- | --- |
@@ -99,15 +100,17 @@ while True:
     pass
 ```
 
-The handler is called with the payload as a `bytes` object, so `print(message)` prints `b'Hello World!'` rather than `Hello World!`. 
-Decode it when you expect text.
+The handler receives the payload as `bytes`. Decoding it as shown prints
+`Hello World!` for the text sent above.
 
 ## Examples
 
-Ready-to-run examples for the Raspberry Pi Pico are included in the [`example`](./example) directory:
+For a first radio test, copy `sx1278.py` to both boards and use the same radio
+settings on both. Check the local operating conditions before transmitting.
 
-- [`example/send.py`](./example/send.py)
-- [`example/receive.py`](./example/receive.py)
+1. Run [`example/receive.py`](./example/receive.py) on the receiving board.
+2. Run [`example/send.py`](./example/send.py) on the other board. The sender
+   prints `Sent: Hello World!` and the receiver prints `b'Hello World!'`.
 
 ## Documentation
 
