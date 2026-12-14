@@ -37,7 +37,7 @@ configuration, and leaves the module in standby mode.
 | `bandwidth` | Signal bandwidth in Hz. Defaults to `250000`. See [`set_bandwidth()`](#set_bandwidthbw). |
 | `spreading_factor` | Spreading factor from `6` through `12`. Defaults to `10`. |
 | `coding_rate` | Coding-rate denominator from `5` through `8`, representing `4/5` through `4/8`. Defaults to `5`. |
-| `preamble_length` | Preamble length in symbols. Defaults to `4`. |
+| `preamble_length` | Preamble length register value in symbols. Defaults to `4`. See [`set_preamble_length()`](#set_preamble_lengthn). |
 | `crc` | Enables payload CRC when true. Defaults to `False`. |
 | `tx_power` | Transmit power in dBm. Defaults to `17`; the default PA_BOOST path clamps it to `2` through `17` dBm. |
 | `implicit` | Enables implicit-header mode when true. Defaults to `False`. |
@@ -77,9 +77,10 @@ def handle_packet(message):
 lr.on_recv(handle_packet)
 ```
 
-Registers a function that receives each valid packet as a `bytes` object. The
-callback runs inside the DIO0 pin's interrupt handler. Keep it short; defer
-blocking work, including `send()` and delays, to the main loop.
+Registers a function that receives each valid packet as a `bytes` object.
+On Pico and Pico 2, MicroPython schedules the callback through the DIO0 soft
+interrupt (`hard=False`). Keep it short and defer blocking work, including
+`send()` and delays, to the main loop.
 The radio remains in continuous receive mode after processing a packet,
 so the callback does not normally need to call `recv()` again. Call `recv()` to
 resume reception if the callback changes the operating mode, for example by
@@ -146,8 +147,10 @@ Sets the carrier frequency in MHz.
 lr.set_frequency(433.1)
 ```
 
-The driver does not enforce regional frequency limits. Verify the permitted
-frequency and operating conditions for your location before transmitting.
+The [Ra-01 module](https://docs.ai-thinker.com/en/Ra-01/) is specified for
+410–525 MHz. The driver accepts frequencies outside that range. Verify the
+permitted frequency and operating conditions for your location before
+transmitting.
 
 ### `set_tx_power(level, output_pin=PA_OUTPUT_PA_BOOST_PIN)`
 
@@ -176,8 +179,13 @@ bandwidth supported by the driver:
 lr.set_bandwidth(125000)
 ```
 
-When changing both bandwidth and spreading factor, set the bandwidth first and
-then call `set_spreading_factor()` so low-data-rate optimization is recalculated.
+After changing bandwidth, call `set_spreading_factor()` with the desired or
+current spreading factor to update low-data-rate optimization (LDRO).
+`set_bandwidth()` alone leaves LDRO unchanged. The driver enables LDRO only
+when the spreading factor is above 10 and the requested bandwidth is below
+250000 Hz. Semtech specifies LDRO when the symbol duration exceeds 16 ms.
+For example, SF12 at 250 kHz has a symbol duration of 16.384 ms and the driver
+leaves LDRO off. See the [SX1278 datasheet, section 4.1.1.6](https://uelectronics.com/wp-content/uploads/2026/01/SX1278-Datasheet.pdf#page=31).
 
 ### `set_spreading_factor(sf)`
 
@@ -203,8 +211,10 @@ lr.set_coding_rate(5)  # 4/5
 
 ### `set_preamble_length(n)`
 
-Sets the preamble length in symbols. `n` is an integer; only its low 16 bits
-are written (`0` through `65535`). The driver does not validate the range.
+Writes the low 16 bits of `n` to the preamble length register. The driver
+defaults to `4` and accepts values outside the range of `6` through `65535`
+specified by Semtech. For a fixed preamble, use the same value within the
+specified range on both radios. See the [SX1278 datasheet, section 4.1.1.6](https://uelectronics.com/wp-content/uploads/2026/01/SX1278-Datasheet.pdf#page=29).
 
 ```python
 lr.set_preamble_length(8)
